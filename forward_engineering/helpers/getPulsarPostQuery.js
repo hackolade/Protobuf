@@ -2,8 +2,23 @@ const _ = require('lodash');
 const protobufjs = require('protobufjs');
 const descriptor = require('protobufjs/ext/descriptor');
 
+// protobufjs toDescriptor does not resolve the value type of map fields: a message
+// whose first field is a map of an enum or a message fails with "illegal type".
+// resolveAll() would also fix it, but it changes the packed options in the descriptor.
+const resolveMapFields = namespace => {
+	namespace.nestedArray.forEach(nested => {
+		if (nested instanceof protobufjs.Type) {
+			nested.fieldsArray.filter(field => field.map).forEach(field => field.resolve());
+		}
+		if (nested instanceof protobufjs.Namespace) {
+			resolveMapFields(nested);
+		}
+	});
+};
+
 const getPulsarPostQuery = ({ data, schema }) => {
 	const root = protobufjs.parse(schema).root;
+	resolveMapFields(root);
 	const descriptorMsg = root.toDescriptor('proto3');
 	const buffer = descriptor.FileDescriptorSet.encode(descriptorMsg).finish();
 	const fileDescriptorSet = buffer.toString('base64');
