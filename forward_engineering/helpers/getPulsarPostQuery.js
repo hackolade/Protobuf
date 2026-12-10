@@ -4,6 +4,8 @@ const descriptor = require('protobufjs/ext/descriptor');
 
 const getPulsarPostQuery = ({ data, schema }) => {
 	const root = protobufjs.parse(schema).root;
+	// toDescriptor reads the value type of map fields without resolving it.
+	root.resolveAll();
 	const descriptorMsg = root.toDescriptor('proto3');
 	const buffer = descriptor.FileDescriptorSet.encode(descriptorMsg).finish();
 	const fileDescriptorSet = buffer.toString('base64');
